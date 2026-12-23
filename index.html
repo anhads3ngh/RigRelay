@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RigRelay · Telemetry</title>
+<style>
+*{box-sizing:border-box}body{background:#0b161c;color:#edf5f4;font:15px system-ui;margin:0 auto;max-width:1120px;padding:3vw}
+header,.row,footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #29414b;padding-bottom:22px;margin-bottom:36px}b{font-size:23px;letter-spacing:-1px}
+em{font-style:normal;color:#60e1c6}small,footer,label{font:12px monospace;letter-spacing:1px;color:#a2b9c4}
+h1{font-size:32px;letter-spacing:-1px;margin:6px 0 20px}select,button{font:inherit;color:inherit;background:#19323c;border:1px solid #34525e;padding:9px 15px;border-radius:7px;cursor:pointer}
+section{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+article{background:#11232c;border:1px solid #233e4b;padding:22px;border-radius:12px;margin-bottom:14px}
+strong{display:block;font:600 34px system-ui;margin-top:12px}span{color:#a2b9c4;font-size:15px}
+svg{display:block;width:100%;margin:16px 0}#status{color:#60e1c6}#status.warn, .amber{color:#ffb865}
+footer{margin-top:16px;line-height:1.7}#events{line-height:1.8;color:#c1d9e0}
+@media(max-width:640px){section{grid-template-columns:1fr;gap:0}section article{display:flex;justify-content:space-between;align-items:center}strong{font-size:24px;margin:0}article{padding:14px}b{font-size:20px}}
+</style>
+<header><b><em>///</em> RigRelay</b><small>EDGE MONITOR &nbsp; / &nbsp; SIMULATION ONLY</small><code id="status" role="status">Connecting</code></header>
+<div class="row"><div><small>TELEMETRY &nbsp; / &nbsp; <label>RIG <select id="rig"><option>R01</option><option>R02</option></select></label></small><h1>Drilling overview</h1></div><button id="pause">Pause display</button></div>
+<section>
+<article><small>STANDPIPE PRESSURE</small><strong id="kpa">—</strong></article>
+<article><small>ROTARY SPEED</small><strong id="rpm">—</strong></article>
+<article><small>FLOW RATE</small><strong id="flow">—</strong></article>
+</section>
+<article><div class="row">Pressure history · kPa <small class="amber" id="marker"></small></div>
+<svg viewBox="0 0 960 210" role="img" aria-label="Pressure by sample time"></svg>
+<div class="row"><small id="first"></small><small>LOCAL TIME</small><small id="last"></small></div></article>
+<article><div class="row">Signal review <small id="counts"></small></div><div id="events"></div></article>
+<footer>RigRelay / Local collector <div id="quality"></div></footer>
+<script>
+const el=id=>document.getElementById(id), clock=t=>new Date(t*1000).toLocaleTimeString();
+let paused=false,version=0,busy=false;
+function statusLabel(s,w=true){el('status').textContent=s;el('status').className=w?'warn':''}
+function draw({points:p,now,limit,rejects}){
+ const end=p.at(-1), start=p[0], high=p.filter(a=>a.flag==='HIGH');
+ const age=end?now-end.ts:Infinity;
+ statusLabel(!end?'Waiting for data':age>5?'Stale · '+age+' s':end.flag==='HIGH'?'Above marker':'● Live',!end||age>5||end.flag==='HIGH');
+ for (const [key,u] of Object.entries({kpa:'kPa',rpm:'rpm',flow:'L/s'}))
+ el(key).innerHTML=end?end[key].toLocaleString('en-US',{maximumFractionDigits:1})+' <span>'+u+'</span>':'—';
+ el('marker').textContent='– –  DEMO MARKER · '+limit.toLocaleString('en-US');
+ el('first').textContent=start?clock(start.ts):'—';el('last').textContent=end?clock(end.ts):'—';
+ const lo=Math.min(11000,...p.map(a=>a.kpa)),hi=Math.max(22000,...p.map(a=>a.kpa));
+ const y=v=>196-180*(v-lo)/(hi-lo),x=a=>82+868*(a.ts-start.ts)/Math.max(1,end.ts-start.ts);
+ document.querySelector('svg').innerHTML=[lo,(lo+hi)/2,hi,limit].map(v=>'<g stroke="'+(v===limit?'#ffb865':'#304954')+'"><path d="M82 '+y(v)+'H950" stroke-dasharray="'+(v===limit?'8 6':'0')+'"/></g>'+(v===limit?'':'<text fill="#a2b9c4" y="'+(y(v)+5)+'">'+Math.round(v)+'</text>')).join('')+
+ '<path fill="none" stroke="#60e1c6" stroke-width="3" d="'+p.map((a,i)=>(!i||a.ts-p[i-1].ts>5?'M':'L')+x(a)+' '+y(a.kpa)).join(' ')+'"/>'+
+ p.map(a=>'<circle cx="'+x(a)+'" cy="'+y(a.kpa)+'" r="'+(a.flag==='HIGH'?4:2)+'" fill="'+(a.flag==='HIGH'?'#ffb865':'#60e1c6')+'"><title>'+clock(a.ts)+' · '+a.kpa+' kPa</title></circle>').join('');
+ el('counts').textContent=high.length+' ABOVE MARKER / '+p.length+' SAMPLES';
+ el('events').textContent=high.length?'Latest reading above marker at '+clock(high.at(-1).ts)+' · '+high.at(-1).kpa+' kPa':end?'All displayed readings are below the demo marker.':'No samples received.';
+ el('quality').textContent='All rigs · rejected events: '+Object.values(rejects).reduce((a,b)=>a+b,0);
+}
+async function poll(){
+ if(paused||busy)return;busy=true;
+ const token=++version;
+ try{const data=await (await fetch('/api/'+el('rig').value,{signal:AbortSignal.timeout(3000)})).json();
+ if(token===version)draw(data)}catch{if(token===version)statusLabel('Disconnected · values frozen')}finally{busy=false}
+}
+el('pause').onclick=()=>{paused=!paused;el("rig").disabled=paused;version++;el('pause').textContent=paused?'Resume display':'Pause display';if(paused)statusLabel('Paused');else poll()};
+el('rig').onchange=()=>{version++;draw({points:[],limit:18000,rejects:{}});poll()};
+setInterval(()=>{if(!paused&&!document.hidden)poll()},1000);poll();
+</script></html>
