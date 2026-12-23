@@ -1,5 +1,9 @@
 # RigRelay
 
+[Open the interactive demo](https://anhads3ngh.github.io/RigRelay/) · [Browse the Python collector](server.py)
+
+The GitHub Pages demo runs entirely in your browser. Pick a rig, select a measurement card to change the chart, then trigger a pressure spike or a sensor outage. Drag the timeline back and press Play for 2× replay. Reset restores both simulated rigs. The demo uses synthetic signals generated in JavaScript, independent of the Python API and SQLite database.
+
 A local rig telemetry simulator and edge monitoring dashboard. What happens when a device resends an old reading after reconnecting? RigRelay keeps the first value, counts identical retries and saves conflicting messages for review.
 
 ## Try it
@@ -37,5 +41,6 @@ The first request saves one reading and rejects the empty object. The second cou
     python3 -m unittest discover -s tests
     python3 replay.py
     node tests/display.js
+    node tests/simulation.js
 
-The Python suite covers conversion, threshold equality, partial batches, isolation, replay conflicts, chronological windows and a live HTTP round trip. The in-memory replay exercises the ingestion function directly with 10,600 events (10,000 saved, 500 retries, 100 rejected). This is a correctness check, not a throughput measurement. The optional Node 20+ check runs the dashboard script with simulated browser objects. CI runs all three commands.
+The Python suite covers conversion, threshold equality, partial batches, isolation, replay conflicts, chronological windows and a live HTTP round trip. The in-memory replay exercises the ingestion function directly with 10,600 events (10,000 saved, 500 retries, 100 rejected). This is a correctness check, not a throughput measurement. The optional Node 20+ check runs the dashboard script with simulated browser objects. The simulation test verifies the duration of both scenarios, chart gaps and reproducible history. CI runs all four commands.

@@ -1,0 +1,15 @@
+const assert = require('node:assert/strict');
+const {signal,series,inject,trace} = require('../docs/sim');
+const events=[];
+inject(events,'spike',100);
+inject(events,'fault',120);
+const rows=series('R01',140,60,events);
+assert.equal(rows.length,61);
+assert.equal(rows.filter(r=>r&&r[0]>=18000).length,10);
+assert.equal(rows.filter(r=>!r).length,15);
+assert.ok(signal('R01',135,events));
+assert.equal(trace(rows,0,x=>x,y=>y).match(/M/g).length,2);
+assert.deepEqual(series('R01',140,60,events),rows);
+assert.notDeepEqual(signal('R02',100,[]),signal('R01',100,[]));
+assert.ok(series('R02',140,300,[]).every(r=>r&&r[0]<18000));
+console.log('Simulation, replay, alert and gap checks passed');

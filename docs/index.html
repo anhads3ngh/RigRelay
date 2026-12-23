@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RigRelay · Rig telemetry simulator</title>
+<meta name="description" content="Explore simulated drilling telemetry, pressure excursions, sensor outages and historical playback in your browser.">
+<link rel="stylesheet" href="style.css">
+<script defer src="sim.js"></script>
+<script defer src="ui.js"></script>
+</head>
+<body>
+<header><nav><div class="brand"><svg viewBox="0 0 42 38" width="39" aria-hidden="true"><path stroke="#58e2bf" stroke-width="6" d="M3 32L17 5h9L12 32m10 0 10-19 7 19"/></svg>RigRelay</div><span class="tag">SIMULATOR</span><a href="https://github.com/anhads3ngh/RigRelay">Source code ↗</a></nav></header>
+<main>
+<div class="row heading"><div><small>OPERATIONS &nbsp; / &nbsp; TELEMETRY</small><h1>Rig overview</h1></div>
+<div class="controls"><label>Rig <select id="rig"><option value="R01">R01</option><option value="R02">R02</option></select></label><span id="mode">● Live</span><time id="time"></time></div></div>
+<section id="metrics" aria-label="Current readings"></section>
+<div class="layout">
+<article class="chart">
+<div class="row"><h2>Signal history</h2><select id="window" aria-label="Chart time span"><option value="60">1 min</option><option value="120" selected>2 min</option><option value="300">5 min</option></select></div>
+<div class="row legend"><span id="channel"></span><span id="marker"></span></div>
+<div id="plot"></div>
+<div class="play"><button id="play">Ⅱ Pause</button><input id="seek" type="range" aria-label="History position" min="0" max="300" value="300"><button id="live">Go live</button></div>
+<div class="row caption"><span>Drag to replay the last 5 minutes</span><span id="offset"></span></div>
+</article>
+<aside>
+<article><div class="row"><h2>Simulate an event</h2><small id="target"></small></div>
+<p>Inject a signal into the live feed and watch how the dashboard responds.</p>
+<button id="spike">↗ &nbsp; Pressure spike <span>10 s</span></button>
+<button id="fault">⌁ &nbsp; Sensor outage <span>15 s</span></button>
+<button id="reset">Reset simulation</button>
+</article>
+<article><div class="row"><h2>Event log</h2><small id="count"></small></div><div id="log" role="log"></div></article>
+</aside>
+</div>
+<footer>Browser simulation · Synthetic data only · Thresholds are illustrative and unsuitable for field use. <a href="https://github.com/anhads3ngh/RigRelay#try-it">Run the Python collector ↗</a></footer>
+</main>
+</body></html>
